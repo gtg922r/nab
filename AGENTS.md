@@ -1,0 +1,216 @@
+# AGENTS.md — Developer Guide for nab
+
+This file provides context for AI agents and developers working on the nab codebase.
+
+## What is nab?
+
+nab is a Go CLI tool for the YNAB (You Need A Budget) API. It is designed to be agent-first and human-friendly, providing structured JSON output, schema introspection, and safety rails for LLM agents.
+
+## Project Structure
+
+```
+nab/
+├── main.go                     # Entry point — calls cmd.Execute()
+├── cmd/                        # Cobra command definitions
+│   ├── root.go                 # Root command, global flags, config init
+│   ├── auth.go                 # auth setup, status
+│   ├── budget.go               # budget list, get, settings
+│   ├── account.go              # account list, get, create
+│   ├── category.go             # category list, get, create, update, budget
+│   ├── transaction.go          # transaction CRUD
+│   ├── payee.go                # payee list, get, update
+│   ├── month.go                # month list, get
+│   ├── scheduled.go            # scheduled transaction CRUD
+│   ├── schema.go               # schema introspection command
+│   └── config.go               # config show, set
+├── internal/
+│   ├── api/                    # YNAB API client
+│   │   ├── client.go           # HTTP client, auth, rate limiting
+│   │   ├── models.go           # All YNAB API data types
+│   │   ├── budgets.go          # Budget API endpoints
+│   │   ├── accounts.go         # Account API endpoints
+│   │   ├── categories.go       # Category API endpoints
+│   │   ├── transactions.go     # Transaction API endpoints
+│   │   ├── payees.go           # Payee API endpoints
+│   │   ├── months.go           # Month API endpoints
+│   │   └── scheduled.go        # Scheduled transaction endpoints
+│   ├── config/                 # Configuration management
+│   │   ├── config.go
+│   │   └── config_test.go
+│   ├── output/                 # Output formatting
+│   │   ├── formatter.go        # JSON/Table/CSV formatters
+│   │   ├── fields.go           # Field selection/filtering
+│   │   ├── currency.go         # Milliunits <-> currency display
+│   │   └── currency_test.go
+│   ├── validate/               # Input validation/hardening
+│   │   ├── validate.go
+│   │   └── validate_test.go
+│   └── schema/                 # Schema introspection
+│       ├── registry.go         # Schema types and registry
+│       ├── schemas.go          # All resource schema definitions
+│       └── schema_test.go
+├── skills/                     # Agent skill files (OpenClaw format)
+│   ├── AGENTS.md               # Root agent context for using nab
+│   ├── nab-budgets.md
+│   ├── nab-accounts.md
+│   ├── nab-categories.md
+│   ├── nab-transactions.md
+│   ├── nab-workflow-spending-review.md
+│   └── nab-workflow-budget-setup.md
+├── go.mod
+├── go.sum
+├── AGENTS.md                   # This file (developer guide)
+└── _DESIGN_SPEC.md             # Product design specification
+```
+
+## Building and Testing
+
+```bash
+# Build
+go build -o nab .
+
+# Run all tests
+go test ./...
+
+# Run tests for a specific package
+go test ./internal/schema/...
+go test ./internal/output/...
+
+# Run with verbose output
+go test -v ./...
+
+# Build with version info
+go build -ldflags "-X github.com/pyronic/nab/cmd.version=0.1.0" -o nab .
+```
+
+## Code Conventions
+
+### Go Idioms
+
+- **Error handling**: Return errors; don’t panic. Use `fmt.Errorf("context: %w", err)` for wrapping.
+- **Naming**: Follow standard Go naming (camelCase for unexported, PascalCase for exported).
+- **Packages**: Keep packages focused. `internal/` prevents external import.
+- **Comments**: All exported types and functions must have doc comments.
+
+### Error Handling Pattern
+
+Commands use structured errors that render differently based on output format:
+
+```go
+// In commands:
+if err != nil {
+    return fmt.Errorf("failed to list transactions: %w", err)
+}
+
+// API client returns typed errors:
+type APIError struct {
+    Code    string `json:"code"`
+    Type    string `json:"type"`
+    Message string `json:"message"`
+    Hint    string `json:"hint"`
+}
+```
+
+### Exit Codes
+
+| Code | Meaning |
+|------|---------|
+| 0 | Success |
+| 1 | General error |
+| 2 | Authentication error |
+| 3 | Validation error (bad input) |
+| 4 | API error (rate limit, server error) |
+| 5 | Not found |
+
+### Command Structure Pattern
+
+Every resource command follows this pattern:
+
+```go
+// In cmd/<resource>.go
+
+var resourceCmd = &cobra.Command{
+    Use:   "resource",
+    Short: "Manage resources",
+}
+
+var resourceListCmd = &cobra.Command{
+    Use:   "list",
+    Short: "List all resources",
+    RunE:  runResourceList,
+}
+
+func init() {
+    rootCmd.AddCommand(resourceCmd)
+    resourceCmd.AddCommand(resourceListCmd)
+    // Add flags specific to this command
+}
+
+func runResourceList(cmd *cobra.Command, args []string) error {
+    // 1. Get config/flags
+    // 2. Validate input
+    // 3. Call API client
+    // 4. Format and output
+    return nil
+}
+```
+
+### API Client Pattern
+
+```go
+// internal/api/client.go - central HTTP client
+type Client struct {
+    httpClient  *http.Client
+    baseURL     string
+    accessToken string
+}
+
+// Each resource file adds methods to Client:
+// internal/api/budgets.go
+func (c *Client) ListBudgets() (*BudgetListResponse, error) { ... }
+func (c *Client) GetBudget(id string) (*BudgetDetailResponse, error) { ... }
+```
+
+### Output Formatting Pattern
+
+```go
+// Commands use the formatter:
+import "github.com/pyronic/nab/internal/output"
+
+func runResourceList(cmd *cobra.Command, args []string) error {
+    // ... get data ...
+    format, _ := cmd.Flags().GetString("output")
+    fields, _ := cmd.Flags().GetString("fields")
+    return output.Print(data, format, fields)
+}
+```
+
+## How to Add a New Resource Command
+
+1. **Define API types** in `internal/api/models.go`
+2. **Add API methods** in `internal/api/<resource>.go`
+3. **Create command file** at `cmd/<resource>.go` following the pattern above
+4. **Add schema** in `internal/schema/schemas.go` with `register<Resource>Schema()`
+5. **Add tests** for API client and command
+6. **Update skills** in `skills/` if user-facing behavior changes
+
+## Key Design Decisions
+
+- **JSON output by default**: Agents consume JSON; humans opt into `--output table`
+- **Milliunits in JSON**: Raw API values in JSON/CSV; formatted currency in table output only
+- **`--dry-run` for all mutations**: Safety rail for agents. Shows what would happen without executing.
+- **`--json` flag for payloads**: Agents send raw API payloads; convenience flags resolve names for humans.
+- **Schema introspection**: `nab schema <resource>` lets agents self-serve field/endpoint information.
+- **`last-used` budget default**: Matches YNAB app behavior; most users have one budget.
+
+## Dependencies
+
+- `github.com/spf13/cobra` — CLI framework
+- `github.com/spf13/viper` — Configuration management
+- `github.com/stretchr/testify` — Test assertions
+
+## Reference
+
+- [YNAB API Documentation](https://api.ynab.com/)
+- [Design Specification](_DESIGN_SPEC.md)
+- [Implementation Plan](_IMPLEMENTATION_PLAN.md)
