@@ -212,7 +212,7 @@ These principles guide decisions about what to build, what to skip, and how to e
 
 6. **Process should match project scale.** A solo-maintainer v0.x project doesn't need a CHANGELOG, integration test suite, or release automation pipeline. Use GitHub releases. Use `git log`. Add process when the pain of not having it is concrete.
 
-7. **Working code beats elegant code.** Don't rewrite functioning systems for aesthetics (cleaner deps, prettier architecture). Rewrites introduce bugs and consume time that could go toward user-facing value. Refactor when the current code *prevents* something, not when it merely *offends*.
+7. **Don't confuse aesthetics with elegance.** Elegance is genuine simplicity — fewer states, fewer branches, fewer ways to misuse an API. It compounds and is always worth pursuing. Aesthetics is surface-level preference — reshuffling deps because the count looks high, rewriting a module because the style feels dated. Don't rewrite functioning systems for aesthetics. Refactor toward elegance when it makes code easier to understand, extend, or maintain — not when it merely looks cleaner.
 
 ## Key Design Decisions
 
