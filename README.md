@@ -392,17 +392,37 @@ Skip with `--yes` for scripting/agents.
 
 ## Currency & Amounts
 
-The YNAB API uses **milliunits** (1/1000 of a currency unit):
+The YNAB API uses **milliunits** internally (1/1000 of a currency unit), but nab
+uses a simple, unambiguous convention:
 
-| Display | Milliunits |
-|---------|------------|
-| $50.00 | 50000 |
-| -$123.45 | -123450 |
-| $0.01 | 10 |
+### Input Convention
 
-- **JSON/CSV output**: raw milliunits (for precision)
-- **Table output**: formatted currency (e.g., `$50.00`)
-- **Input**: accepts decimal (`-50.00`) or milliunits (`-50000`)
+| Path | Format | Example | Meaning |
+|------|--------|---------|---------|
+| **Flags** (`--amount`) | Always currency | `--amount 50` | $50.00 |
+| **Flags** (`--amount`) | Always currency | `--amount -25.12` | -$25.12 |
+| **JSON** (`--json`) | Always milliunits | `"amount": -25120` | -$25.12 |
+
+**The rule is absolute:** convenience flags speak dollars, `--json` speaks milliunits.
+No heuristics, no `--milliunits` flag, nothing to remember.
+
+```bash
+# These all mean "spend $50":
+nab transaction create --amount -50 ...       # -$50.00
+nab transaction create --amount -50.00 ...    # -$50.00
+nab transaction create --amount "-$50" ...    # -$50.00
+
+# Via JSON, use milliunits (the API's native format):
+nab transaction create --json '{"amount": -50000, ...}'
+```
+
+### Output
+
+| Format | Amounts shown as |
+|--------|------------------|
+| JSON | Milliunits (raw API values) |
+| Table | Formatted currency (`$50.00`) |
+| CSV | Milliunits |
 
 ---
 

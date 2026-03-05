@@ -118,7 +118,7 @@ func runAccountCreate(cmd *cobra.Command, args []string) error {
 			return fmt.Errorf("--type is required (or use --json)")
 		}
 
-		balance, err := output.ParseAmount(balanceStr, false)
+		balance, err := output.ParseAmount(balanceStr)
 		if err != nil {
 			return fmt.Errorf("invalid balance: %w", err)
 		}

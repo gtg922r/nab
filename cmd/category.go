@@ -67,10 +67,11 @@ var categoryBudgetCmd = &cobra.Command{
 	Long: `Set the budgeted amount for a category in a specific month.
 
 The month should be in YYYY-MM-DD format (first of the month, e.g. 2024-01-01).
-The amount can be a decimal (e.g. 500.00) or milliunits (e.g. 500000).`,
+The amount is always in currency units (e.g. 500 means $500.00, 150.50 means $150.50).
+For raw milliunits, use the --json flag on other commands.`,
 	Aliases: []string{"assign", "set"},
-	Example: `  nab category budget 12345678-... 2024-06-01 500.00
-  nab category budget 12345678-... 2024-06-01 500000 --milliunits`,
+	Example: `  nab category budget 12345678-... 2024-06-01 500
+  nab category budget 12345678-... 2024-06-01 150.50`,
 	Args: cobra.ExactArgs(3),
 	RunE: runCategoryBudget,
 }
@@ -82,7 +83,7 @@ func init() {
 
 	categoryUpdateCmd.Flags().String("json", "", "JSON payload for the category update")
 
-	categoryBudgetCmd.Flags().Bool("milliunits", false, "treat amount as milliunits instead of decimal")
+
 
 	categoryCmd.AddCommand(categoryListCmd)
 	categoryCmd.AddCommand(categoryGetCmd)
@@ -229,8 +230,7 @@ func runCategoryBudget(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("invalid month: %w", err)
 	}
 
-	milliunits, _ := cmd.Flags().GetBool("milliunits")
-	amount, err := output.ParseAmount(amountStr, milliunits)
+	amount, err := output.ParseAmount(amountStr)
 	if err != nil {
 		return fmt.Errorf("invalid amount: %w", err)
 	}

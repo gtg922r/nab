@@ -14,7 +14,7 @@ Full transaction management for YNAB budgets.
 
 ## CRITICAL RULES
 
-- **Amounts are in milliunits.** `$50.00` = `50000`. Outflows (spending) are **negative**: `-50000`.
+- **Amount convention:** Convenience flags (`--amount`) use **currency units**: `--amount 50` = $50.00. The `--json` flag uses **milliunits** (API native): `"amount": 50000`. Outflows are **negative**.
 - **Dates must be `YYYY-MM-DD`.** No other format is accepted.
 - **Always use `--dry-run` before creating, updating, or deleting transactions.**
 - **Always confirm with the user before executing mutations.**
@@ -90,7 +90,7 @@ nab transaction create --dry-run \
   --memo "Weekly groceries"
 ```
 
-> With convenience flags, `--amount` accepts **dollars** (e.g., `-50.00`), not milliunits.
+> `--amount` ALWAYS interprets as currency: `--amount 50` = $50.00, `--amount -25.12` = -$25.12. For milliunits, use `--json`.
 
 #### Create Fields
 

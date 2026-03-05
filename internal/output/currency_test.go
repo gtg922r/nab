@@ -37,35 +37,50 @@ func TestFormatAmount(t *testing.T) {
 
 func TestParseAmount(t *testing.T) {
 	tests := []struct {
-		name         string
-		s            string
-		isMilliunits bool
-		want         int64
-		wantErr      bool
+		name    string
+		s       string
+		want    int64
+		wantErr bool
 	}{
-		{"plain decimal", "50.00", false, 50000, false},
-		{"negative decimal", "-50.00", false, -50000, false},
-		{"with dollar", "$50.00", false, 50000, false},
-		{"negative with dollar", "-$50.00", false, -50000, false},
-		{"milliunits mode", "50000", true, 50000, false},
-		{"negative milliunits", "-50000", true, -50000, false},
-		{"fractional cents", "1.234", false, 1234, false},
-		{"zero", "0", false, 0, false},
-		{"zero decimal", "0.00", false, 0, false},
-		{"euro symbol", "€100.50", false, 100500, false},
-		{"empty string", "", false, 0, true},
-		{"invalid", "abc", false, 0, true},
-		{"invalid milliunits", "abc", true, 0, true},
+		// Core: always interprets as human currency
+		{"whole dollar", "50", 50000, false},
+		{"whole dollar negative", "-50", -50000, false},
+		{"decimal", "50.00", 50000, false},
+		{"decimal negative", "-50.00", -50000, false},
+		{"decimal cents", "50.12", 50120, false},
+		{"with dollar sign", "$50.00", 50000, false},
+		{"negative with dollar", "-$50.00", -50000, false},
+		{"dollar no decimal", "$25", 25000, false},
+
+		// The critical case: "50" must mean $50, not 50 milliunits
+		{"integer is dollars not milliunits", "100", 100000, false},
+		{"large integer is dollars", "1000", 1000000, false},
+
+		// Fractional (sub-cent)
+		{"fractional cents", "1.234", 1234, false},
+
+		// Zero
+		{"zero", "0", 0, false},
+		{"zero decimal", "0.00", 0, false},
+
+		// Currency symbols
+		{"euro symbol", "€100.50", 100500, false},
+		{"pound symbol", "£50", 50000, false},
+
+		// Errors
+		{"empty string", "", 0, true},
+		{"invalid", "abc", 0, true},
+		{"only symbol", "$", 0, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := ParseAmount(tt.s, tt.isMilliunits)
+			got, err := ParseAmount(tt.s)
 			if (err != nil) != tt.wantErr {
-				t.Errorf("ParseAmount(%q, %v) error = %v, wantErr %v", tt.s, tt.isMilliunits, err, tt.wantErr)
+				t.Errorf("ParseAmount(%q) error = %v, wantErr %v", tt.s, err, tt.wantErr)
 				return
 			}
 			if !tt.wantErr && got != tt.want {
-				t.Errorf("ParseAmount(%q, %v) = %d, want %d", tt.s, tt.isMilliunits, got, tt.want)
+				t.Errorf("ParseAmount(%q) = %d, want %d", tt.s, got, tt.want)
 			}
 		})
 	}

@@ -3,7 +3,6 @@ package cmd
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/pyronic/nab/internal/api"
 	"github.com/pyronic/nab/internal/output"
@@ -140,16 +139,17 @@ var transactionCreateCmd = &cobra.Command{
 	Short: "Create a transaction",
 	Long: `Create a new transaction. Provide input as --json or use convenience flags.
 
-Amounts can be specified as human-readable (e.g. "-50.00", "$120.50") or
-as YNAB milliunits (e.g. "-50000").`,
+Amounts are always in currency units: -50 means -$50.00, 25.12 means $25.12.
+For raw milliunits, use the --json flag with the API's native format.`,
 	Example: `  # Using JSON:
   nab transaction create --json '{"account_id":"...","date":"2024-01-15","amount":-50000,"payee_name":"Store"}'
 
   # Using convenience flags:
-  nab transaction create --account <id> --date 2024-01-15 --amount "-50.00" --payee "Coffee Shop" --category <id>
+  # Amounts are always in currency units (e.g. 50 = $50.00):
+  nab transaction create --account <id> --date 2024-01-15 --amount -50 --payee "Coffee Shop" --category <id>
 
   # Dry run (shows request without sending):
-  nab transaction create --account <id> --date 2024-01-15 --amount -50000 --payee "Store" --dry-run`,
+  nab transaction create --account <id> --date 2024-01-15 --amount -50 --payee "Store" --dry-run`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		jsonStr, _ := cmd.Flags().GetString("json")
 
@@ -211,10 +211,10 @@ var transactionUpdateCmd = &cobra.Command{
   nab transaction update <id> --json '{"amount":-75000,"memo":"Updated memo"}'
 
   # Using convenience flags:
-  nab transaction update <id> --amount "-75.00" --memo "Updated memo"
+  nab transaction update <id> --amount -75 --memo "Updated memo"
 
   # Dry run:
-  nab transaction update <id> --amount -75000 --dry-run`,
+  nab transaction update <id> --amount -75 --dry-run`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if err := validate.ResourceID(args[0]); err != nil {
@@ -425,21 +425,11 @@ func buildSaveTransactionFromFlags(cmd *cobra.Command) (api.SaveTransaction, err
 	return txn, nil
 }
 
-// parseAmountInput parses an amount string that may be human-readable
-// (e.g. "-50.00", "$120.50") or raw milliunits (e.g. "-50000").
+// parseAmountInput parses a human-readable currency amount to milliunits.
+// Always interprets as currency: "50" means $50.00, not 50 milliunits.
+// For raw milliunits, use the --json flag instead.
 func parseAmountInput(s string) (int64, error) {
-	s = strings.TrimSpace(s)
-	if s == "" {
-		return 0, fmt.Errorf("empty amount")
-	}
-
-	// If it contains a dot or currency symbol, parse as human-readable.
-	if strings.ContainsAny(s, ".$\u20ac\u00a3\u00a5") {
-		return output.ParseAmount(s, false)
-	}
-
-	// Otherwise parse as milliunits.
-	return output.ParseAmount(s, true)
+	return output.ParseAmount(s)
 }
 
 func init() {
@@ -467,7 +457,7 @@ func init() {
 		f.String("json", "", "full transaction JSON payload")
 		f.String("account", "", "account ID")
 		f.String("date", "", "transaction date (YYYY-MM-DD)")
-		f.String("amount", "", `amount: human (e.g. "-50.00") or milliunits (e.g. "-50000")`)
+		f.String("amount", "", `amount in currency units (e.g. "-50" = -$50.00, "25.12" = $25.12)`)
 		f.String("payee", "", "payee name")
 		f.String("payee-id", "", "payee ID")
 		f.String("category", "", "category ID")

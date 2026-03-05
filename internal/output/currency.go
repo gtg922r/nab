@@ -34,23 +34,26 @@ func FormatAmount(milliunits int64, symbol string) string {
 	return fmt.Sprintf("%s%d.%02d", symbol, whole, cents)
 }
 
-// ParseAmount parses a human amount string to milliunits.
-// Accepts: "50.00", "-50.00", "$50.00", "-$50.00", "50000" (milliunits with flag).
-func ParseAmount(s string, isMilliunits bool) (int64, error) {
+// ParseAmount parses a human-readable currency amount string to milliunits.
+//
+// This always interprets the input as a currency amount (e.g. dollars), never
+// as raw milliunits. Examples:
+//
+//	"50"     → 50000  ($50.00)
+//	"50.12"  → 50120  ($50.12)
+//	"-25"    → -25000 (-$25.00)
+//	"$50.00" → 50000  ($50.00)
+//	"-$25"   → -25000 (-$25.00)
+//
+// For raw milliunits, use the JSON input path (--json) which maps directly
+// to the YNAB API payload.
+func ParseAmount(s string) (int64, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
 		return 0, fmt.Errorf("empty amount string")
 	}
 
-	if isMilliunits {
-		v, err := strconv.ParseInt(s, 10, 64)
-		if err != nil {
-			return 0, fmt.Errorf("invalid milliunit amount %q: %w", s, err)
-		}
-		return v, nil
-	}
-
-	// Strip currency symbols.
+	// Strip sign.
 	neg := false
 	if strings.HasPrefix(s, "-") {
 		neg = true

@@ -48,7 +48,7 @@ nab [global-flags] <resource> <action> [flags]
 1. **Always use `--dry-run` before mutating operations.** Run the command with `--dry-run` first, show the user what will happen, then execute without it.
 2. **Always confirm with the user before executing write/delete commands.** Never auto-execute creates, updates, or deletes.
 3. **Use `--fields` to limit output and protect context window.** Large budgets can return megabytes of JSON. Select only the fields you need.
-4. **Amounts are in milliunits (1/1000).** `$50.00` = `50000`. Outflows are negative: `$-50.00` = `-50000`. Always convert before sending.
+4. **Amount convention:** Convenience flags (`--amount`) always use currency units: `--amount 50` means $50.00. The `--json` flag always uses milliunits (the API's native format): `"amount": 50000`. Outflows are negative.
 5. **Use `--budget last-used` unless the user specifies a budget.** This is the default and almost always correct.
 6. **Use `--json` for create/update operations with full API payloads.** This is the agent path. Convenience flags (name-based resolution) are the human path.
 7. **Prefer `nab schema <resource>` over memorizing schemas.** Schemas may change; always introspect first if unsure.

@@ -74,7 +74,7 @@ nab category update <category-id> --dry-run --json '{
 Assign a budget amount to a category for a specific month.
 
 ```bash
-nab category budget <category-id> <month> <amount-in-milliunits>
+nab category budget <category-id> <month> <amount-in-currency>
 
 # Example: Budget $500 for Groceries in February 2024
 nab category budget <category-id> 2024-02-01 500000 --dry-run
@@ -84,7 +84,7 @@ nab category budget <category-id> 2024-02-01 500000
 Arguments:
 - `category-id`: UUID of the category
 - `month`: First day of the month in YYYY-MM-DD format (e.g., `2024-02-01`)
-- `amount`: Budgeted amount in **milliunits**
+- `amount`: Budgeted amount in **currency units** (e.g. 500 = $500.00)
 
 ## Examples
 
@@ -143,4 +143,4 @@ nab month get 2024-02 --fields name,budgeted,activity,balance
 - When assigning budgets, the month must be the **first day** of the month (e.g., `2024-02-01`, not `2024-02`).
 - Goal types: `TB` = Target Category Balance, `TBD` = Target Category Balance by Date, `MF` = Monthly Funding, `NEED` = Plan Your Spending, `DEBT` = Debt Payoff.
 - Hidden/deleted categories are included in responses. Filter them: `select(.hidden == false and .deleted == false)`.
-- Amounts are **always in milliunits**. $500 = 500000.
+- Convenience flag amounts are **always in currency units**. `500` = $500.00. JSON payloads use milliunits.
