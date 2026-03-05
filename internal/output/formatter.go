@@ -15,9 +15,10 @@ import (
 type Format string
 
 const (
-	FormatJSON  Format = "json"
-	FormatTable Format = "table"
-	FormatCSV   Format = "csv"
+	FormatJSON   Format = "json"
+	FormatTable  Format = "table"
+	FormatCSV    Format = "csv"
+	FormatNDJSON Format = "ndjson"
 )
 
 // Formatter writes data in a configured output format.
@@ -85,6 +86,8 @@ func (f *Formatter) OutputWithMeta(data interface{}, meta map[string]interface{}
 		return f.outputTable(filtered)
 	case FormatCSV:
 		return f.outputCSV(filtered)
+	case FormatNDJSON:
+		return f.outputNDJSON(filtered)
 	default:
 		return fmt.Errorf("unsupported format: %s", f.format)
 	}
@@ -338,4 +341,28 @@ func (f *Formatter) outputCSV(data interface{}) error {
 
 	w.Flush()
 	return w.Error()
+}
+
+// --- NDJSON output ---
+
+func (f *Formatter) outputNDJSON(data interface{}) error {
+	v := reflect.ValueOf(data)
+	for v.Kind() == reflect.Ptr {
+		v = v.Elem()
+	}
+
+	enc := json.NewEncoder(f.writer)
+	enc.SetEscapeHTML(false)
+
+	switch v.Kind() {
+	case reflect.Slice:
+		for i := 0; i < v.Len(); i++ {
+			if err := enc.Encode(v.Index(i).Interface()); err != nil {
+				return err
+			}
+		}
+		return nil
+	default:
+		return enc.Encode(data)
+	}
 }

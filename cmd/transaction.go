@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/pyronic/nab/internal/api"
+	"github.com/pyronic/nab/internal/config"
 	"github.com/pyronic/nab/internal/output"
 	"github.com/pyronic/nab/internal/validate"
 	"github.com/spf13/cobra"
@@ -41,6 +42,12 @@ var transactionListCmd = &cobra.Command{
 		accountID, _ := cmd.Flags().GetString("account")
 		categoryID, _ := cmd.Flags().GetString("category")
 		payeeID, _ := cmd.Flags().GetString("payee")
+		sinceLast, _ := cmd.Flags().GetBool("since-last")
+
+		// --since and --since-last are mutually exclusive.
+		if since != "" && sinceLast {
+			return fmt.Errorf("--since and --since-last are mutually exclusive")
+		}
 
 		// Validate inputs.
 		if since != "" {
@@ -67,12 +74,28 @@ var transactionListCmd = &cobra.Command{
 			}
 		}
 
+		// --since-last only works with the main transactions endpoint (not by-account/category/payee).
+		if sinceLast && (accountID != "" || categoryID != "" || payeeID != "") {
+			return fmt.Errorf("--since-last cannot be combined with --account, --category, or --payee")
+		}
+
 		filter := api.TransactionFilter{}
 		if since != "" {
 			filter.SinceDate = &since
 		}
 		if txnType != "" {
 			filter.Type = &txnType
+		}
+
+		// Load delta server_knowledge if --since-last is set.
+		if sinceLast {
+			sk, err := config.GetServerKnowledge(budgetID, "transactions")
+			if err != nil {
+				return fmt.Errorf("loading delta state: %w", err)
+			}
+			if sk > 0 {
+				filter.ServerKnowledge = &sk
+			}
 		}
 
 		// Use specialized endpoints when filtering by account/category/payee.
@@ -100,6 +123,14 @@ var transactionListCmd = &cobra.Command{
 			if err != nil {
 				return err
 			}
+
+			// Persist delta state if --since-last was used.
+			if sinceLast {
+				if saveErr := config.SaveServerKnowledge(budgetID, "transactions", sk); saveErr != nil {
+					fmt.Fprintf(cmd.ErrOrStderr(), "warning: failed to save delta state: %v\n", saveErr)
+				}
+			}
+
 			meta := map[string]interface{}{"server_knowledge": sk}
 			return outputResultWithMeta(cmd, txns, meta)
 		}
@@ -450,6 +481,7 @@ func init() {
 	lf.String("account", "", "filter by account ID")
 	lf.String("category", "", "filter by category ID")
 	lf.String("payee", "", "filter by payee ID")
+	lf.Bool("since-last", false, "use stored server_knowledge for delta requests (only returns changes since last call)")
 
 	// create/update shared flags
 	for _, c := range []*cobra.Command{transactionCreateCmd, transactionUpdateCmd} {

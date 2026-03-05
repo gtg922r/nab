@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/pyronic/nab/internal/api"
+	"github.com/pyronic/nab/internal/config"
 	"github.com/pyronic/nab/internal/validate"
 	"github.com/spf13/cobra"
 )
@@ -47,10 +48,31 @@ var scheduledListCmd = &cobra.Command{
 			return err
 		}
 
-		txns, sk, err := client.GetScheduledTransactions(context.Background(), budgetID, nil)
+		sinceLast, _ := cmd.Flags().GetBool("since-last")
+
+		var serverKnowledge *int64
+		if sinceLast {
+			sk, err := config.GetServerKnowledge(budgetID, "scheduled_transactions")
+			if err != nil {
+				return fmt.Errorf("loading delta state: %w", err)
+			}
+			if sk > 0 {
+				serverKnowledge = &sk
+			}
+		}
+
+		txns, sk, err := client.GetScheduledTransactions(context.Background(), budgetID, serverKnowledge)
 		if err != nil {
 			return err
 		}
+
+		// Persist delta state if --since-last was used.
+		if sinceLast {
+			if saveErr := config.SaveServerKnowledge(budgetID, "scheduled_transactions", sk); saveErr != nil {
+				fmt.Fprintf(cmd.ErrOrStderr(), "warning: failed to save delta state: %v\n", saveErr)
+			}
+		}
+
 		meta := map[string]interface{}{"server_knowledge": sk}
 		return outputResultWithMeta(cmd, txns, meta)
 	},
@@ -339,6 +361,8 @@ func buildSaveScheduledFromFlags(cmd *cobra.Command) (api.SaveScheduledTransacti
 
 func init() {
 	rootCmd.AddCommand(scheduledCmd)
+
+	scheduledListCmd.Flags().Bool("since-last", false, "use stored server_knowledge for delta requests (only returns changes since last call)")
 
 	scheduledCmd.AddCommand(scheduledListCmd)
 	scheduledCmd.AddCommand(scheduledGetCmd)

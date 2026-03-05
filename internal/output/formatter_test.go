@@ -283,3 +283,145 @@ func TestUnsupportedFormat(t *testing.T) {
 		t.Error("expected error for unsupported format")
 	}
 }
+
+// --- NDJSON tests ---
+
+func TestNDJSONOutput_Slice(t *testing.T) {
+	type item struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	}
+	data := []item{
+		{ID: "1", Name: "Alice"},
+		{ID: "2", Name: "Bob"},
+		{ID: "3", Name: "Charlie"},
+	}
+
+	var buf bytes.Buffer
+	f := New(&buf, WithFormat(FormatNDJSON))
+	if err := f.Output(data); err != nil {
+		t.Fatal(err)
+	}
+
+	lines := strings.Split(strings.TrimSpace(buf.String()), "\n")
+	if len(lines) != 3 {
+		t.Fatalf("expected 3 lines, got %d: %q", len(lines), buf.String())
+	}
+
+	// Each line should be valid JSON.
+	for i, line := range lines {
+		var m map[string]interface{}
+		if err := json.Unmarshal([]byte(line), &m); err != nil {
+			t.Errorf("line %d: invalid JSON: %v", i, err)
+		}
+	}
+
+	// Verify first and last records.
+	if !strings.Contains(lines[0], `"Alice"`) {
+		t.Errorf("first line should contain Alice: %s", lines[0])
+	}
+	if !strings.Contains(lines[2], `"Charlie"`) {
+		t.Errorf("last line should contain Charlie: %s", lines[2])
+	}
+}
+
+func TestNDJSONOutput_Single(t *testing.T) {
+	type item struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	}
+	data := item{ID: "1", Name: "Solo"}
+
+	var buf bytes.Buffer
+	f := New(&buf, WithFormat(FormatNDJSON))
+	if err := f.Output(data); err != nil {
+		t.Fatal(err)
+	}
+
+	lines := strings.Split(strings.TrimSpace(buf.String()), "\n")
+	if len(lines) != 1 {
+		t.Fatalf("expected 1 line, got %d", len(lines))
+	}
+
+	var m map[string]interface{}
+	if err := json.Unmarshal([]byte(lines[0]), &m); err != nil {
+		t.Fatal(err)
+	}
+	if m["name"] != "Solo" {
+		t.Errorf("expected name=Solo, got %v", m["name"])
+	}
+}
+
+func TestNDJSONOutput_WithFields(t *testing.T) {
+	type item struct {
+		ID     string `json:"id"`
+		Name   string `json:"name"`
+		Amount int    `json:"amount"`
+	}
+	data := []item{
+		{ID: "1", Name: "Alice", Amount: 100},
+		{ID: "2", Name: "Bob", Amount: 200},
+	}
+
+	var buf bytes.Buffer
+	f := New(&buf, WithFormat(FormatNDJSON), WithFields([]string{"id", "name"}))
+	if err := f.Output(data); err != nil {
+		t.Fatal(err)
+	}
+
+	lines := strings.Split(strings.TrimSpace(buf.String()), "\n")
+	if len(lines) != 2 {
+		t.Fatalf("expected 2 lines, got %d", len(lines))
+	}
+
+	// Verify amount is filtered out.
+	for i, line := range lines {
+		var m map[string]interface{}
+		json.Unmarshal([]byte(line), &m)
+		if _, ok := m["amount"]; ok {
+			t.Errorf("line %d: amount should be filtered out", i)
+		}
+		if _, ok := m["id"]; !ok {
+			t.Errorf("line %d: id should be present", i)
+		}
+	}
+}
+
+func TestNDJSONOutput_EmptySlice(t *testing.T) {
+	type item struct {
+		ID string `json:"id"`
+	}
+	data := []item{}
+
+	var buf bytes.Buffer
+	f := New(&buf, WithFormat(FormatNDJSON))
+	if err := f.Output(data); err != nil {
+		t.Fatal(err)
+	}
+
+	if buf.String() != "" {
+		t.Errorf("expected empty output for empty slice, got %q", buf.String())
+	}
+}
+
+func TestNDJSONOutput_NoEnvelope(t *testing.T) {
+	type item struct {
+		ID string `json:"id"`
+	}
+	data := []item{{ID: "1"}}
+
+	var buf bytes.Buffer
+	f := New(&buf, WithFormat(FormatNDJSON))
+	if err := f.OutputWithMeta(data, map[string]interface{}{"server_knowledge": 42}); err != nil {
+		t.Fatal(err)
+	}
+
+	// NDJSON should NOT include metadata envelope.
+	output := buf.String()
+	if strings.Contains(output, "server_knowledge") {
+		t.Error("NDJSON should not include metadata envelope")
+	}
+	if strings.Contains(output, "data") {
+		t.Error("NDJSON should not wrap in data envelope")
+	}
+}

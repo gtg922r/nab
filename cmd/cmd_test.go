@@ -457,6 +457,22 @@ func TestTransactionList_InvalidSinceDate(t *testing.T) {
 	assert.Contains(t, err.Error(), "invalid date")
 }
 
+func TestTransactionList_SinceLastMutualExclusion(t *testing.T) {
+	t.Setenv("YNAB_ACCESS_TOKEN", "fake-token")
+
+	_, err := executeCommand("transaction", "list", "--since", "2024-01-01", "--since-last")
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "mutually exclusive")
+}
+
+func TestTransactionList_SinceLastWithAccountFilter(t *testing.T) {
+	t.Setenv("YNAB_ACCESS_TOKEN", "fake-token")
+
+	_, err := executeCommand("transaction", "list", "--since-last", "--account", "12345678-1234-1234-1234-123456789abc")
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "--since-last cannot be combined")
+}
+
 func TestTransactionList_InvalidAccountFilter(t *testing.T) {
 	t.Setenv("YNAB_ACCESS_TOKEN", "fake-token")
 
@@ -675,6 +691,30 @@ func TestPersistentFlags(t *testing.T) {
 	expected := []string{"budget", "output", "fields", "dry-run", "yes", "quiet", "verbose", "no-color", "config"}
 	for _, name := range expected {
 		assert.NotNil(t, pf.Lookup(name), "root should have persistent flag %q", name)
+	}
+}
+
+// ---------------------------------------------------------------------------
+// --since-last flag presence
+// ---------------------------------------------------------------------------
+
+func TestSinceLastFlag_Present(t *testing.T) {
+	tests := []struct {
+		name string
+		cmd  *cobra.Command
+	}{
+		{"transaction list", transactionListCmd},
+		{"category list", categoryListCmd},
+		{"scheduled list", scheduledListCmd},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := tt.cmd.Flags().Lookup("since-last")
+			assert.NotNil(t, f, "%s should have --since-last flag", tt.name)
+			if f != nil {
+				assert.Equal(t, "false", f.DefValue)
+			}
+		})
 	}
 }
 

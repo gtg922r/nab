@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/pyronic/nab/internal/api"
+	"github.com/pyronic/nab/internal/config"
 	"github.com/pyronic/nab/internal/output"
 	"github.com/pyronic/nab/internal/validate"
 	"github.com/spf13/cobra"
@@ -77,13 +78,13 @@ For raw milliunits, use the --json flag on other commands.`,
 }
 
 func init() {
+	categoryListCmd.Flags().Bool("since-last", false, "use stored server_knowledge for delta requests (only returns changes since last call)")
+
 	categoryCreateCmd.Flags().String("json", "", "JSON payload for the category")
 	categoryCreateCmd.Flags().String("name", "", "category name")
 	categoryCreateCmd.Flags().String("group", "", "category group ID")
 
 	categoryUpdateCmd.Flags().String("json", "", "JSON payload for the category update")
-
-
 
 	categoryCmd.AddCommand(categoryListCmd)
 	categoryCmd.AddCommand(categoryGetCmd)
@@ -99,12 +100,33 @@ func runCategoryList(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	groups, _, err := client.GetCategories(context.Background(), budgetID, nil)
+	sinceLast, _ := cmd.Flags().GetBool("since-last")
+
+	var serverKnowledge *int64
+	if sinceLast {
+		sk, err := config.GetServerKnowledge(budgetID, "categories")
+		if err != nil {
+			return fmt.Errorf("loading delta state: %w", err)
+		}
+		if sk > 0 {
+			serverKnowledge = &sk
+		}
+	}
+
+	groups, sk, err := client.GetCategories(context.Background(), budgetID, serverKnowledge)
 	if err != nil {
 		return fmt.Errorf("fetching categories: %w", err)
 	}
 
-	return outputResult(cmd, groups)
+	// Persist delta state if --since-last was used.
+	if sinceLast {
+		if saveErr := config.SaveServerKnowledge(budgetID, "categories", sk); saveErr != nil {
+			fmt.Fprintf(cmd.ErrOrStderr(), "warning: failed to save delta state: %v\n", saveErr)
+		}
+	}
+
+	meta := map[string]interface{}{"server_knowledge": sk}
+	return outputResultWithMeta(cmd, groups, meta)
 }
 
 func runCategoryGet(cmd *cobra.Command, args []string) error {

@@ -156,6 +156,7 @@ func registerCategorySchema() {
 		},
 		Examples: []Example{
 			{Description: "List all categories", Command: "nab category list"},
+			{Description: "Delta: only changes since last call", Command: "nab category list --since-last"},
 			{Description: "Assign $500 to a category for January", Command: `nab category budget <category_id> --month 2024-01-01 --amount 500000`},
 		},
 	}
@@ -275,6 +276,8 @@ func registerTransactionSchema() {
 		Examples: []Example{
 			{Description: "List recent transactions", Command: "nab transaction list"},
 			{Description: "List transactions since a date", Command: "nab transaction list --since 2024-01-01"},
+			{Description: "Delta: only changes since last call", Command: "nab transaction list --since-last"},
+			{Description: "Stream as NDJSON", Command: "nab transaction list --output ndjson"},
 			{Description: "Create a transaction", Command: `nab transaction create --account <id> --date 2024-01-15 --amount -50000 --payee "Coffee Shop" --category <id>`},
 			{Description: "Update a transaction", Command: `nab transaction update <id> --memo "Updated memo"`},
 			{Description: "Delete a transaction", Command: "nab transaction delete <id>"},
@@ -427,6 +430,7 @@ func registerScheduledTransactionSchema() {
 		},
 		Examples: []Example{
 			{Description: "List all scheduled transactions", Command: "nab scheduled list"},
+			{Description: "Delta: only changes since last call", Command: "nab scheduled list --since-last"},
 			{Description: "Get a scheduled transaction", Command: "nab scheduled get <id>"},
 		},
 	}

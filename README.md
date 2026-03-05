@@ -99,7 +99,7 @@ nab schema transaction                   # see what the API accepts
 | Flag | Short | Default | Description |
 |------|-------|---------|-------------|
 | `--budget` | `-b` | `last-used` | Budget ID or `last-used` |
-| `--output` | `-o` | `json` | Output format: `json`, `table`, `csv` |
+| `--output` | `-o` | `json` | Output format: `json`, `table`, `csv`, `ndjson` |
 | `--fields` | | | Comma-separated fields to include |
 | `--dry-run` | | `false` | Preview mutations without executing |
 | `--yes` | `-y` | `false` | Skip confirmation prompts |
@@ -150,6 +150,10 @@ nab transaction list --since 2024-01-01
 nab transaction list --type unapproved
 nab transaction list --account <id>
 nab transaction list --category <id> --since 2024-06-01
+
+# Delta polling: only changes since last call
+nab transaction list --since-last
+nab transaction list --since-last --output ndjson
 
 # Get detail
 nab transaction get <id>
@@ -267,6 +271,19 @@ abc-123,Checking,checking,1500000,true,false
 def-456,Savings,savings,5000000,true,false
 ```
 
+### NDJSON
+
+Newline-delimited JSON — one record per line, no envelope. Ideal for streaming through `jq` or line-oriented processing:
+
+```bash
+$ nab transaction list -o ndjson
+{"id":"abc-123","date":"2024-01-15","amount":-50000,"payee_name":"Grocery Store"}
+{"id":"def-456","date":"2024-01-16","amount":-12000,"payee_name":"Coffee Shop"}
+
+# Pipe through jq for filtering:
+$ nab transaction list -o ndjson | jq 'select(.amount < -10000)'
+```
+
 ### Field Selection
 
 Limit output to specific fields (saves context window tokens for agents):
@@ -283,12 +300,13 @@ nab transaction list --fields id,date,amount,payee_name
 
 ### Design Principles
 
-1. **Structured output** — JSON by default, always parseable
+1. **Structured output** — JSON by default, always parseable. NDJSON for streaming.
 2. **Schema introspection** — agents discover capabilities at runtime, not from stale docs
 3. **Input hardening** — UUIDs, dates, amounts all validated; control chars rejected; path traversal blocked
 4. **Dry-run safety** — preview any mutation before executing
 5. **Explicit confirmation** — destructive operations require `--yes` to skip prompts
 6. **Context discipline** — `--fields` limits response size
+7. **Delta efficiency** — `--since-last` uses YNAB's `server_knowledge` for incremental polling
 
 ### Agent Skills
 

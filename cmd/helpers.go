@@ -60,7 +60,7 @@ func outputResultWithMeta(cmd *cobra.Command, data interface{}, meta map[string]
 
 	var opts []output.Option
 	switch output.Format(fmtStr) {
-	case output.FormatTable, output.FormatCSV, output.FormatJSON:
+	case output.FormatTable, output.FormatCSV, output.FormatJSON, output.FormatNDJSON:
 		opts = append(opts, output.WithFormat(output.Format(fmtStr)))
 	default:
 		opts = append(opts, output.WithFormat(output.FormatJSON))

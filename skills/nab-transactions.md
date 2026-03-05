@@ -33,6 +33,8 @@ nab transaction list --category <category-id>
 nab transaction list --payee <payee-id>
 nab transaction list --fields date,payee_name,amount,category_name
 nab transaction list --output table
+nab transaction list --output ndjson  # one JSON object per line, for piping
+nab transaction list --since-last     # delta: only changes since last call
 ```
 
 #### Filter Flags
@@ -40,6 +42,7 @@ nab transaction list --output table
 | Flag | Description |
 |------|-------------|
 | `--since` | Only transactions on or after this date (YYYY-MM-DD) |
+| `--since-last` | Delta request: use stored server_knowledge (mutually exclusive with `--since`) |
 | `--type` | Filter by type: `uncategorized`, `unapproved` |
 | `--account` | Filter by account ID |
 | `--category` | Filter by category ID |
@@ -199,6 +202,24 @@ nab transaction import
 Returns the IDs of any newly imported transactions.
 
 ## Common Patterns for Agents
+
+### Delta Polling (Efficient Change Detection)
+
+```bash
+# First call fetches everything, stores server_knowledge
+nab transaction list --since-last
+
+# Subsequent calls only return changes since last call
+nab transaction list --since-last
+
+# Output includes server_knowledge in metadata:
+# {"data": [...], "server_knowledge": 1234}
+
+# Stream changes through jq:
+nab transaction list --since-last --output ndjson | jq 'select(.amount < 0)'
+```
+
+> Delta state is stored per-budget in `~/.config/nab/delta/`. `--since-last` cannot be combined with `--account`, `--category`, or `--payee` filters.
 
 ### Look Up IDs Before Creating
 

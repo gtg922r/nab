@@ -22,6 +22,8 @@ Returns all categories organized by category group.
 nab category list
 nab category list --fields id,name,budgeted,activity,balance
 nab category list --output table
+nab category list --output ndjson   # one JSON object per line
+nab category list --since-last      # delta: only changes since last call
 ```
 
 The response is structured as an array of **category groups**, each containing an array of **categories**.

@@ -36,9 +36,11 @@ nab/
 │   │   └── scheduled.go        # Scheduled transaction endpoints
 │   ├── config/                 # Configuration management
 │   │   ├── config.go
-│   │   └── config_test.go
+│   │   ├── config_test.go
+│   │   ├── delta.go            # Delta/server_knowledge persistence
+│   │   └── delta_test.go
 │   ├── output/                 # Output formatting
-│   │   ├── formatter.go        # JSON/Table/CSV formatters
+│   │   ├── formatter.go        # JSON/Table/CSV/NDJSON formatters
 │   │   ├── fields.go           # Field selection/filtering
 │   │   ├── currency.go         # Milliunits <-> currency display
 │   │   └── currency_test.go
@@ -197,7 +199,9 @@ func runResourceList(cmd *cobra.Command, args []string) error {
 ## Key Design Decisions
 
 - **JSON output by default**: Agents consume JSON; humans opt into `--output table`
-- **Milliunits in JSON**: Raw API values in JSON/CSV; formatted currency in table output only
+- **Milliunits in JSON**: Raw API values in JSON/CSV/NDJSON; formatted currency in table output only
+- **NDJSON output**: `--output ndjson` emits one JSON record per line (no envelope), ideal for streaming through jq or line-oriented processing.
+- **Delta persistence**: `--since-last` on transaction/category/scheduled list commands uses stored `server_knowledge` for efficient polling. State is stored in `~/.config/nab/delta/`.
 - **`--dry-run` for all mutations**: Safety rail for agents. Shows what would happen without executing.
 - **`--json` flag for payloads**: Agents send raw API payloads; convenience flags resolve names for humans.
 - **Schema introspection**: `nab schema <resource>` lets agents self-serve field/endpoint information.
