@@ -196,6 +196,24 @@ func runResourceList(cmd *cobra.Command, args []string) error {
 5. **Add tests** for API client and command
 6. **Update skills** in `skills/` if user-facing behavior changes
 
+## Engineering Principles
+
+These principles guide decisions about what to build, what to skip, and how to evaluate proposed changes.
+
+1. **Solve proven problems, not theoretical ones.** Don't build for hypothetical users or speculative future needs. If nobody has complained, it's not a problem yet. "Drift" that hasn't caused a bug isn't drift — it's stability. (Example: we keep viper despite 100+ transitive deps because it works and nobody has hit a real issue.)
+
+2. **Every feature is surface area maintained forever.** A new command, flag, or output format is a permanent commitment. The cost isn't writing it — it's testing, documenting, and not breaking it across every future change. Ask: "would I mass-update tests for this in a refactor?" If yes, it better be earning its keep.
+
+3. **Agent-first identity is non-negotiable.** JSON default output is a load-bearing decision, not a preference. Never add context-dependent behavior (like TTY auto-detection switching to table output) that makes the tool behave differently when piped vs. interactive. Agents must be able to rely on deterministic defaults.
+
+4. **Finish contracts before starting new ones.** If the API already returns `server_knowledge` and our client already parses it, persisting it is completing work-in-progress — not adding scope. Prioritize closing gaps in existing features over adding new surface area.
+
+5. **Below-threshold cost changes are just worth doing.** If something is ~15 lines and genuinely useful, the "a workaround exists" argument doesn't hold. The threshold exists because code review, testing, and documentation have fixed overhead — but tiny additions fall below it.
+
+6. **Process should match project scale.** A solo-maintainer v0.x project doesn't need a CHANGELOG, integration test suite, or release automation pipeline. Use GitHub releases. Use `git log`. Add process when the pain of not having it is concrete.
+
+7. **Working code beats elegant code.** Don't rewrite functioning systems for aesthetics (cleaner deps, prettier architecture). Rewrites introduce bugs and consume time that could go toward user-facing value. Refactor when the current code *prevents* something, not when it merely *offends*.
+
 ## Key Design Decisions
 
 - **JSON output by default**: Agents consume JSON; humans opt into `--output table`
