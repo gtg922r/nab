@@ -82,7 +82,7 @@ go test ./internal/output/...
 go test -v ./...
 
 # Build with version info
-go build -ldflags "-X github.com/pyronic/nab/cmd.version=0.1.0" -o nab .
+go build -ldflags "-X github.com/gtg922r/nab/cmd.version=0.1.0" -o nab .
 ```
 
 ## Code Conventions
@@ -177,7 +177,7 @@ func (c *Client) GetBudget(id string) (*BudgetDetailResponse, error) { ... }
 
 ```go
 // Commands use the formatter:
-import "github.com/pyronic/nab/internal/output"
+import "github.com/gtg922r/nab/internal/output"
 
 func runResourceList(cmd *cobra.Command, args []string) error {
     // ... get data ...

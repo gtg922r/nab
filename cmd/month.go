@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/pyronic/nab/internal/validate"
+	"github.com/gtg922r/nab/internal/validate"
 	"github.com/spf13/cobra"
 )
 

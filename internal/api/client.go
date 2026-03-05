@@ -22,7 +22,7 @@ const (
 	Version = "0.1.0"
 
 	// userAgent is sent with every request.
-	userAgent = "nab/" + Version + " (github.com/pyronic/nab)"
+	userAgent = "nab/" + Version + " (github.com/gtg922r/nab)"
 
 	// rateLimit is the YNAB API rate limit (requests per hour).
 	rateLimit = 200

@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/pyronic/nab/internal/api"
-	"github.com/pyronic/nab/internal/config"
-	"github.com/pyronic/nab/internal/validate"
+	"github.com/gtg922r/nab/internal/api"
+	"github.com/gtg922r/nab/internal/config"
+	"github.com/gtg922r/nab/internal/validate"
 	"github.com/spf13/cobra"
 )
 

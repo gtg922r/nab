@@ -1,4 +1,4 @@
-module github.com/pyronic/nab
+module github.com/gtg922r/nab
 
 go 1.22.2
 

@@ -15,9 +15,9 @@ builds:
       - arm64
     ldflags:
       - -s -w
-      - -X github.com/pyronic/nab/cmd.version={{.Version}}
-      - -X github.com/pyronic/nab/cmd.commit={{.ShortCommit}}
-      - -X github.com/pyronic/nab/cmd.date={{.Date}}
+      - -X github.com/gtg922r/nab/cmd.version={{.Version}}
+      - -X github.com/gtg922r/nab/cmd.commit={{.ShortCommit}}
+      - -X github.com/gtg922r/nab/cmd.date={{.Date}}
 
 archives:
   - format: tar.gz

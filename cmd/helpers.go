@@ -7,9 +7,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/pyronic/nab/internal/api"
-	"github.com/pyronic/nab/internal/config"
-	"github.com/pyronic/nab/internal/output"
+	"github.com/gtg922r/nab/internal/api"
+	"github.com/gtg922r/nab/internal/config"
+	"github.com/gtg922r/nab/internal/output"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )

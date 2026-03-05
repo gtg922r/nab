@@ -11,7 +11,7 @@ import (
 
 // version is set via ldflags at build time:
 //
-//	go build -ldflags "-X github.com/pyronic/nab/cmd.version=1.2.3"
+//	go build -ldflags "-X github.com/gtg922r/nab/cmd.version=1.2.3"
 var (
 	version = "dev"
 	commit  = "none"

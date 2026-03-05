@@ -2,8 +2,8 @@
 
 > A fast, agent-friendly CLI for [You Need A Budget](https://www.ynab.com) — built for humans and AI agents.
 
-[![CI](https://github.com/pyronic/nab/actions/workflows/ci.yml/badge.svg)](https://github.com/pyronic/nab/actions/workflows/ci.yml)
-[![Release](https://github.com/pyronic/nab/actions/workflows/release.yml/badge.svg)](https://github.com/pyronic/nab/releases)
+[![CI](https://github.com/gtg922r/nab/actions/workflows/ci.yml/badge.svg)](https://github.com/gtg922r/nab/actions/workflows/ci.yml)
+[![Release](https://github.com/gtg922r/nab/actions/workflows/release.yml/badge.svg)](https://github.com/gtg922r/nab/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.23+-00ADD8.svg)](https://go.dev)
 
@@ -48,22 +48,22 @@ nab schema transaction
 
 ```bash
 # Linux (amd64)
-curl -sL https://github.com/pyronic/nab/releases/latest/download/nab_linux_amd64.tar.gz | tar xz
+curl -sL https://github.com/gtg922r/nab/releases/latest/download/nab_linux_amd64.tar.gz | tar xz
 sudo mv nab /usr/local/bin/
 
 # macOS (Apple Silicon)
-curl -sL https://github.com/pyronic/nab/releases/latest/download/nab_darwin_arm64.zip -o nab.zip
+curl -sL https://github.com/gtg922r/nab/releases/latest/download/nab_darwin_arm64.zip -o nab.zip
 unzip nab.zip && sudo mv nab /usr/local/bin/
 
 # macOS (Intel)
-curl -sL https://github.com/pyronic/nab/releases/latest/download/nab_darwin_amd64.zip -o nab.zip
+curl -sL https://github.com/gtg922r/nab/releases/latest/download/nab_darwin_amd64.zip -o nab.zip
 unzip nab.zip && sudo mv nab /usr/local/bin/
 ```
 
 **From source**:
 
 ```bash
-go install github.com/pyronic/nab@latest
+go install github.com/gtg922r/nab@latest
 ```
 
 ### Authenticate
@@ -483,7 +483,7 @@ default_output = "json"
 ### Build & Test
 
 ```bash
-git clone https://github.com/pyronic/nab.git
+git clone https://github.com/gtg922r/nab.git
 cd nab
 go build -o nab .
 go test -race ./...

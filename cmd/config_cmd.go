@@ -3,7 +3,7 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/pyronic/nab/internal/config"
+	"github.com/gtg922r/nab/internal/config"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )

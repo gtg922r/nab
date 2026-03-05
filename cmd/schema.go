@@ -6,7 +6,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/pyronic/nab/internal/schema"
+	"github.com/gtg922r/nab/internal/schema"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
