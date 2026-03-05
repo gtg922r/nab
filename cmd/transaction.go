@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -36,7 +35,6 @@ var transactionListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-
 		ctx := context.Background()
 
 		since, _ := cmd.Flags().GetString("since")
@@ -99,11 +97,12 @@ var transactionListCmd = &cobra.Command{
 			}
 			return outputResult(cmd, txns)
 		default:
-			txns, _, err := client.GetTransactions(ctx, budgetID, filter)
+			txns, sk, err := client.GetTransactions(ctx, budgetID, filter)
 			if err != nil {
 				return handleError(err)
 			}
-			return outputResult(cmd, txns)
+			meta := map[string]interface{}{"server_knowledge": sk}
+			return outputResultWithMeta(cmd, txns, meta)
 		}
 	},
 }
@@ -157,8 +156,8 @@ as YNAB milliunits (e.g. "-50000").`,
 		var txn api.SaveTransaction
 
 		if jsonStr != "" {
-			if err := json.Unmarshal([]byte(jsonStr), &txn); err != nil {
-				return fmt.Errorf("invalid JSON: %w", err)
+			if err := parseJSONPayload(jsonStr, &txn); err != nil {
+				return err
 			}
 		} else {
 			var err error
@@ -181,25 +180,8 @@ as YNAB milliunits (e.g. "-50000").`,
 		if err := validate.Date(txn.Date); err != nil {
 			return err
 		}
-		if txn.PayeeName != nil {
-			if err := validate.PayeeName(*txn.PayeeName); err != nil {
-				return err
-			}
-		}
-		if txn.Memo != nil {
-			if err := validate.Memo(*txn.Memo); err != nil {
-				return err
-			}
-		}
-		if txn.CategoryID != nil {
-			if err := validate.ResourceID(*txn.CategoryID); err != nil {
-				return fmt.Errorf("invalid category_id: %w", err)
-			}
-		}
-		if txn.PayeeID != nil {
-			if err := validate.ResourceID(*txn.PayeeID); err != nil {
-				return fmt.Errorf("invalid payee_id: %w", err)
-			}
+		if err := validateOptionalTxnFields(txn.PayeeName, txn.Memo, txn.CategoryID, txn.PayeeID); err != nil {
+			return err
 		}
 
 		if isDryRun(cmd) {
@@ -244,8 +226,8 @@ var transactionUpdateCmd = &cobra.Command{
 		var txn api.SaveTransaction
 
 		if jsonStr != "" {
-			if err := json.Unmarshal([]byte(jsonStr), &txn); err != nil {
-				return fmt.Errorf("invalid JSON: %w", err)
+			if err := parseJSONPayload(jsonStr, &txn); err != nil {
+				return err
 			}
 		} else {
 			var err error
@@ -255,7 +237,7 @@ var transactionUpdateCmd = &cobra.Command{
 			}
 		}
 
-		// For update, validate whatever fields are set.
+		// Validate whatever fields are set.
 		if txn.AccountID != "" {
 			if err := validate.ResourceID(txn.AccountID); err != nil {
 				return fmt.Errorf("invalid account_id: %w", err)
@@ -266,25 +248,8 @@ var transactionUpdateCmd = &cobra.Command{
 				return err
 			}
 		}
-		if txn.PayeeName != nil {
-			if err := validate.PayeeName(*txn.PayeeName); err != nil {
-				return err
-			}
-		}
-		if txn.Memo != nil {
-			if err := validate.Memo(*txn.Memo); err != nil {
-				return err
-			}
-		}
-		if txn.CategoryID != nil {
-			if err := validate.ResourceID(*txn.CategoryID); err != nil {
-				return fmt.Errorf("invalid category_id: %w", err)
-			}
-		}
-		if txn.PayeeID != nil {
-			if err := validate.ResourceID(*txn.PayeeID); err != nil {
-				return fmt.Errorf("invalid payee_id: %w", err)
-			}
+		if err := validateOptionalTxnFields(txn.PayeeName, txn.Memo, txn.CategoryID, txn.PayeeID); err != nil {
+			return err
 		}
 
 		if isDryRun(cmd) {
@@ -374,6 +339,31 @@ var transactionImportCmd = &cobra.Command{
 
 // --- helpers ---
 
+// validateOptionalTxnFields validates optional transaction fields when set.
+func validateOptionalTxnFields(payeeName, memo, categoryID, payeeID *string) error {
+	if payeeName != nil {
+		if err := validate.PayeeName(*payeeName); err != nil {
+			return err
+		}
+	}
+	if memo != nil {
+		if err := validate.Memo(*memo); err != nil {
+			return err
+		}
+	}
+	if categoryID != nil {
+		if err := validate.ResourceID(*categoryID); err != nil {
+			return fmt.Errorf("invalid category_id: %w", err)
+		}
+	}
+	if payeeID != nil {
+		if err := validate.ResourceID(*payeeID); err != nil {
+			return fmt.Errorf("invalid payee_id: %w", err)
+		}
+	}
+	return nil
+}
+
 // buildSaveTransactionFromFlags constructs a SaveTransaction from command flags.
 func buildSaveTransactionFromFlags(cmd *cobra.Command) (api.SaveTransaction, error) {
 	var txn api.SaveTransaction
@@ -444,7 +434,7 @@ func parseAmountInput(s string) (int64, error) {
 	}
 
 	// If it contains a dot or currency symbol, parse as human-readable.
-	if strings.ContainsAny(s, ".$€£¥") {
+	if strings.ContainsAny(s, ".$\u20ac\u00a3\u00a5") {
 		return output.ParseAmount(s, false)
 	}
 

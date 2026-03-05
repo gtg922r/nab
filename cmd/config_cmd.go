@@ -53,7 +53,7 @@ var configShowCmd = &cobra.Command{
 		}
 
 		// JSON output.
-		result := map[string]string{
+		result := map[string]interface{}{
 			"access_token":   maskedToken,
 			"default_budget": cfg.DefaultBudget,
 			"default_output": cfg.DefaultOutput,

@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"github.com/pyronic/nab/internal/api"
@@ -48,11 +47,12 @@ var scheduledListCmd = &cobra.Command{
 			return err
 		}
 
-		txns, _, err := client.GetScheduledTransactions(context.Background(), budgetID, nil)
+		txns, sk, err := client.GetScheduledTransactions(context.Background(), budgetID, nil)
 		if err != nil {
 			return handleError(err)
 		}
-		return outputResult(cmd, txns)
+		meta := map[string]interface{}{"server_knowledge": sk}
+		return outputResultWithMeta(cmd, txns, meta)
 	},
 }
 
@@ -103,8 +103,8 @@ convenience flags (--account, --date, --amount, --frequency, etc.).`,
 		var txn api.SaveScheduledTransaction
 
 		if jsonStr != "" {
-			if err := json.Unmarshal([]byte(jsonStr), &txn); err != nil {
-				return fmt.Errorf("invalid JSON: %w", err)
+			if err := parseJSONPayload(jsonStr, &txn); err != nil {
+				return err
 			}
 		} else {
 			var err error
@@ -133,25 +133,8 @@ convenience flags (--account, --date, --amount, --frequency, etc.).`,
 		if !validFrequencies[txn.Frequency] {
 			return fmt.Errorf("invalid frequency %q: see --help for valid values", txn.Frequency)
 		}
-		if txn.PayeeName != nil {
-			if err := validate.PayeeName(*txn.PayeeName); err != nil {
-				return err
-			}
-		}
-		if txn.Memo != nil {
-			if err := validate.Memo(*txn.Memo); err != nil {
-				return err
-			}
-		}
-		if txn.CategoryID != nil {
-			if err := validate.ResourceID(*txn.CategoryID); err != nil {
-				return fmt.Errorf("invalid category_id: %w", err)
-			}
-		}
-		if txn.PayeeID != nil {
-			if err := validate.ResourceID(*txn.PayeeID); err != nil {
-				return fmt.Errorf("invalid payee_id: %w", err)
-			}
+		if err := validateOptionalScheduledFields(txn.PayeeName, txn.Memo, txn.CategoryID, txn.PayeeID); err != nil {
+			return err
 		}
 
 		if isDryRun(cmd) {
@@ -191,8 +174,8 @@ var scheduledUpdateCmd = &cobra.Command{
 		var txn api.SaveScheduledTransaction
 
 		if jsonStr != "" {
-			if err := json.Unmarshal([]byte(jsonStr), &txn); err != nil {
-				return fmt.Errorf("invalid JSON: %w", err)
+			if err := parseJSONPayload(jsonStr, &txn); err != nil {
+				return err
 			}
 		} else {
 			var err error
@@ -216,25 +199,8 @@ var scheduledUpdateCmd = &cobra.Command{
 		if txn.Frequency != "" && !validFrequencies[txn.Frequency] {
 			return fmt.Errorf("invalid frequency %q: see --help for valid values", txn.Frequency)
 		}
-		if txn.PayeeName != nil {
-			if err := validate.PayeeName(*txn.PayeeName); err != nil {
-				return err
-			}
-		}
-		if txn.Memo != nil {
-			if err := validate.Memo(*txn.Memo); err != nil {
-				return err
-			}
-		}
-		if txn.CategoryID != nil {
-			if err := validate.ResourceID(*txn.CategoryID); err != nil {
-				return fmt.Errorf("invalid category_id: %w", err)
-			}
-		}
-		if txn.PayeeID != nil {
-			if err := validate.ResourceID(*txn.PayeeID); err != nil {
-				return fmt.Errorf("invalid payee_id: %w", err)
-			}
+		if err := validateOptionalScheduledFields(txn.PayeeName, txn.Memo, txn.CategoryID, txn.PayeeID); err != nil {
+			return err
 		}
 
 		if isDryRun(cmd) {
@@ -293,6 +259,31 @@ var scheduledDeleteCmd = &cobra.Command{
 }
 
 // --- helpers ---
+
+// validateOptionalScheduledFields validates optional scheduled transaction fields.
+func validateOptionalScheduledFields(payeeName, memo, categoryID, payeeID *string) error {
+	if payeeName != nil {
+		if err := validate.PayeeName(*payeeName); err != nil {
+			return err
+		}
+	}
+	if memo != nil {
+		if err := validate.Memo(*memo); err != nil {
+			return err
+		}
+	}
+	if categoryID != nil {
+		if err := validate.ResourceID(*categoryID); err != nil {
+			return fmt.Errorf("invalid category_id: %w", err)
+		}
+	}
+	if payeeID != nil {
+		if err := validate.ResourceID(*payeeID); err != nil {
+			return fmt.Errorf("invalid payee_id: %w", err)
+		}
+	}
+	return nil
+}
 
 // buildSaveScheduledFromFlags constructs a SaveScheduledTransaction from flags.
 func buildSaveScheduledFromFlags(cmd *cobra.Command) (api.SaveScheduledTransaction, error) {
