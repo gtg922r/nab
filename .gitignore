@@ -1,0 +1,19 @@
+# Binaries
+nab
+*.exe
+dist/
+
+# Test
+coverage.out
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Config (don't commit real tokens)
+config.toml
