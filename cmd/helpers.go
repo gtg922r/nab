@@ -81,10 +81,23 @@ func outputResultWithMeta(cmd *cobra.Command, data interface{}, meta map[string]
 	return f.Output(data)
 }
 
-// handleError wraps an error for return from RunE. It returns the error
-// as-is so callers can write: return handleError(err)
-func handleError(err error) error {
-	return err
+// maskToken masks a token for safe display.
+//   - 0 chars: "(not set)"
+//   - 1-4 chars: all stars
+//   - 5-8 chars: first 1 + stars + last 1
+//   - 9+ chars: first 4 + stars + last 4
+func maskToken(token string) string {
+	n := len(token)
+	switch {
+	case n == 0:
+		return "(not set)"
+	case n <= 4:
+		return strings.Repeat("*", n)
+	case n <= 8:
+		return token[:1] + strings.Repeat("*", n-2) + token[n-1:]
+	default:
+		return token[:4] + strings.Repeat("*", n-8) + token[n-4:]
+	}
 }
 
 // confirmAction asks for user confirmation. Returns true if --yes flag is set

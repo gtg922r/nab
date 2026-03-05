@@ -715,10 +715,13 @@ func TestMaskToken(t *testing.T) {
 		expected string
 	}{
 		{"", "(not set)"},
+		{"a", "*"},
 		{"ab", "**"},
 		{"abcd", "****"},
-		{"abcdefgh", "****efgh"},
-		{"123456789012", "********9012"},
+		{"abcde", "a***e"},
+		{"abcdefgh", "a******h"},
+		{"123456789", "1234*6789"},
+		{"123456789012", "1234****9012"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {

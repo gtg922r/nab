@@ -104,10 +104,7 @@ func runAuthStatus(cmd *cobra.Command, args []string) error {
 	}
 
 	// Mask the token for display.
-	masked := token
-	if len(masked) > 8 {
-		masked = masked[:4] + strings.Repeat("*", len(masked)-8) + masked[len(masked)-4:]
-	}
+	masked := maskToken(token)
 
 	// Try to validate by fetching budgets.
 	client := api.NewClient(token)

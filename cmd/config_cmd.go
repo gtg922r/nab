@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/pyronic/nab/internal/config"
 	"github.com/spf13/cobra"
@@ -133,16 +132,6 @@ var configSetCmd = &cobra.Command{
 	},
 }
 
-// maskToken masks all but the last 4 characters of a token.
-func maskToken(token string) string {
-	if token == "" {
-		return "(not set)"
-	}
-	if len(token) <= 4 {
-		return strings.Repeat("*", len(token))
-	}
-	return strings.Repeat("*", len(token)-4) + token[len(token)-4:]
-}
 
 func init() {
 	rootCmd.AddCommand(configCmd)
