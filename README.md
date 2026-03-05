@@ -3,7 +3,7 @@
 > A fast, agent-friendly CLI for [You Need A Budget](https://www.ynab.com) — built for humans and AI agents.
 
 [![CI](https://github.com/gtg922r/nab/actions/workflows/ci.yml/badge.svg)](https://github.com/gtg922r/nab/actions/workflows/ci.yml)
-[![Release](https://github.com/gtg922r/nab/actions/workflows/release.yml/badge.svg)](https://github.com/gtg922r/nab/releases)
+[![Release](https://github.com/gtg922r/nab/actions/workflows/release.yml/badge.svg?event=push)](https://github.com/gtg922r/nab/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.23+-00ADD8.svg)](https://go.dev)
 
