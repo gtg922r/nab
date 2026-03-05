@@ -12,7 +12,11 @@ import (
 // version is set via ldflags at build time:
 //
 //	go build -ldflags "-X github.com/pyronic/nab/cmd.version=1.2.3"
-var version = "dev"
+var (
+	version = "dev"
+	commit  = "none"
+	date    = "unknown"
+)
 
 // rootCmd is the base command when called without any subcommands.
 var rootCmd = &cobra.Command{
@@ -22,8 +26,21 @@ var rootCmd = &cobra.Command{
 It provides fast, scriptable access to budgets, accounts, transactions,
 categories, and payees.`,
 	Version:       version,
+	Annotations: map[string]string{
+		"commit": commit,
+		"date":   date,
+	},
 	SilenceUsage:  true,
 	SilenceErrors: true,
+}
+
+// versionCmd provides detailed version information.
+var versionCmd = &cobra.Command{
+	Use:   "version",
+	Short: "Print detailed version information",
+	Run: func(cmd *cobra.Command, args []string) {
+		fmt.Fprintf(cmd.OutOrStdout(), "nab %s (commit: %s, built: %s)\n", version, commit, date)
+	},
 }
 
 // Execute runs the root command. Called from main.
@@ -35,6 +52,7 @@ func Execute() {
 }
 
 func init() {
+	rootCmd.AddCommand(versionCmd)
 	cobra.OnInitialize(initConfig)
 
 	pf := rootCmd.PersistentFlags()
