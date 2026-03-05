@@ -1,0 +1,285 @@
+package output
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+)
+
+type testTransaction struct {
+	ID     string `json:"id"`
+	Payee  string `json:"payee_name"`
+	Amount int64  `json:"amount"`
+	Memo   string `json:"memo"`
+}
+
+func TestOutputJSON(t *testing.T) {
+	t.Run("single struct", func(t *testing.T) {
+		var buf bytes.Buffer
+		f := New(&buf, WithFormat(FormatJSON))
+		tx := testTransaction{ID: "tx1", Payee: "Store", Amount: 50000, Memo: "groceries"}
+		if err := f.Output(tx); err != nil {
+			t.Fatal(err)
+		}
+
+		var result map[string]interface{}
+		if err := json.Unmarshal(buf.Bytes(), &result); err != nil {
+			t.Fatalf("invalid JSON: %v\noutput: %s", err, buf.String())
+		}
+		if _, ok := result["data"]; !ok {
+			t.Error("expected 'data' envelope")
+		}
+	})
+
+	t.Run("slice of structs", func(t *testing.T) {
+		var buf bytes.Buffer
+		f := New(&buf, WithFormat(FormatJSON))
+		txs := []testTransaction{
+			{ID: "tx1", Amount: 1000},
+			{ID: "tx2", Amount: 2000},
+		}
+		if err := f.Output(txs); err != nil {
+			t.Fatal(err)
+		}
+
+		var result map[string]interface{}
+		json.Unmarshal(buf.Bytes(), &result)
+		data, ok := result["data"].([]interface{})
+		if !ok {
+			t.Fatalf("expected data to be array, got %T", result["data"])
+		}
+		if len(data) != 2 {
+			t.Errorf("expected 2 items, got %d", len(data))
+		}
+	})
+
+	t.Run("with meta", func(t *testing.T) {
+		var buf bytes.Buffer
+		f := New(&buf, WithFormat(FormatJSON))
+		meta := map[string]interface{}{"server_knowledge": 42}
+		if err := f.OutputWithMeta("hello", meta); err != nil {
+			t.Fatal(err)
+		}
+
+		var result map[string]interface{}
+		json.Unmarshal(buf.Bytes(), &result)
+		if result["server_knowledge"] != float64(42) {
+			t.Errorf("expected server_knowledge=42, got %v", result["server_knowledge"])
+		}
+	})
+
+	t.Run("pretty printed", func(t *testing.T) {
+		var buf bytes.Buffer
+		f := New(&buf, WithFormat(FormatJSON))
+		f.Output(map[string]string{"a": "b"})
+		if !strings.Contains(buf.String(), "\n") {
+			t.Error("expected indented/pretty JSON")
+		}
+	})
+}
+
+func TestOutputTable(t *testing.T) {
+	t.Run("basic table", func(t *testing.T) {
+		var buf bytes.Buffer
+		f := New(&buf, WithFormat(FormatTable), WithNoColor(true))
+		txs := []testTransaction{
+			{ID: "tx1", Payee: "Store", Amount: 50000, Memo: "groceries"},
+			{ID: "tx2", Payee: "Rent", Amount: -100000, Memo: "monthly"},
+		}
+		if err := f.Output(txs); err != nil {
+			t.Fatal(err)
+		}
+
+		out := buf.String()
+		// Should have header row.
+		if !strings.Contains(out, "id") {
+			t.Error("expected 'id' column header")
+		}
+		// Should have data.
+		if !strings.Contains(out, "tx1") {
+			t.Error("expected 'tx1' in output")
+		}
+	})
+
+	t.Run("human amounts", func(t *testing.T) {
+		var buf bytes.Buffer
+		f := New(&buf, WithFormat(FormatTable), WithNoColor(true), WithHumanAmounts(true))
+		tx := testTransaction{ID: "tx1", Amount: 50000}
+		if err := f.Output(tx); err != nil {
+			t.Fatal(err)
+		}
+
+		out := buf.String()
+		if !strings.Contains(out, "$50.00") {
+			t.Errorf("expected $50.00 in output, got:\n%s", out)
+		}
+	})
+
+	t.Run("color for negative amounts", func(t *testing.T) {
+		var buf bytes.Buffer
+		f := New(&buf, WithFormat(FormatTable), WithNoColor(false), WithHumanAmounts(true))
+		tx := testTransaction{ID: "tx1", Amount: -50000}
+		f.Output(tx)
+		out := buf.String()
+		// Red color escape.
+		if !strings.Contains(out, "\033[31m") {
+			t.Errorf("expected red color for negative, got:\n%s", out)
+		}
+	})
+
+	t.Run("truncate long memo", func(t *testing.T) {
+		var buf bytes.Buffer
+		f := New(&buf, WithFormat(FormatTable), WithNoColor(true))
+		longMemo := strings.Repeat("x", 60)
+		tx := testTransaction{ID: "tx1", Memo: longMemo}
+		f.Output(tx)
+		out := buf.String()
+		if strings.Contains(out, longMemo) {
+			t.Error("expected memo to be truncated")
+		}
+		if !strings.Contains(out, "...") {
+			t.Error("expected '...' in truncated memo")
+		}
+	})
+
+	t.Run("separator row", func(t *testing.T) {
+		var buf bytes.Buffer
+		f := New(&buf, WithFormat(FormatTable), WithNoColor(true))
+		tx := testTransaction{ID: "tx1"}
+		f.Output(tx)
+		out := buf.String()
+		lines := strings.Split(out, "\n")
+		if len(lines) < 3 {
+			t.Fatalf("expected at least 3 lines (header, sep, data), got %d", len(lines))
+		}
+		// Second line should be dashes.
+		if !strings.Contains(lines[1], "--") {
+			t.Errorf("expected separator line with dashes, got: %s", lines[1])
+		}
+	})
+}
+
+func TestOutputCSV(t *testing.T) {
+	t.Run("basic csv", func(t *testing.T) {
+		var buf bytes.Buffer
+		f := New(&buf, WithFormat(FormatCSV))
+		txs := []testTransaction{
+			{ID: "tx1", Payee: "Store", Amount: 50000, Memo: "groceries"},
+			{ID: "tx2", Payee: "Rent", Amount: -100000, Memo: "monthly"},
+		}
+		if err := f.Output(txs); err != nil {
+			t.Fatal(err)
+		}
+
+		out := buf.String()
+		lines := strings.Split(strings.TrimSpace(out), "\n")
+		if len(lines) != 3 {
+			t.Fatalf("expected 3 lines (header + 2 data), got %d", len(lines))
+		}
+	})
+
+	t.Run("raw milliunits in csv", func(t *testing.T) {
+		var buf bytes.Buffer
+		f := New(&buf, WithFormat(FormatCSV), WithHumanAmounts(true))
+		tx := testTransaction{ID: "tx1", Amount: 50000}
+		f.Output(tx)
+		out := buf.String()
+		// CSV always uses raw values.
+		if strings.Contains(out, "$") {
+			t.Error("CSV should use raw values, not currency formatted")
+		}
+		if !strings.Contains(out, "50000") {
+			t.Errorf("expected raw milliunit 50000, got:\n%s", out)
+		}
+	})
+
+	t.Run("header row", func(t *testing.T) {
+		var buf bytes.Buffer
+		f := New(&buf, WithFormat(FormatCSV))
+		tx := testTransaction{ID: "tx1"}
+		f.Output(tx)
+		out := buf.String()
+		lines := strings.Split(strings.TrimSpace(out), "\n")
+		// Header line should contain field names.
+		if !strings.Contains(lines[0], "id") {
+			t.Errorf("expected 'id' in header, got: %s", lines[0])
+		}
+	})
+}
+
+func TestFieldFiltering(t *testing.T) {
+	t.Run("json with fields", func(t *testing.T) {
+		var buf bytes.Buffer
+		f := New(&buf, WithFormat(FormatJSON), WithFields([]string{"id", "amount"}))
+		tx := testTransaction{ID: "tx1", Payee: "Store", Amount: 50000, Memo: "groceries"}
+		if err := f.Output(tx); err != nil {
+			t.Fatal(err)
+		}
+
+		var result map[string]interface{}
+		json.Unmarshal(buf.Bytes(), &result)
+		data, ok := result["data"].(map[string]interface{})
+		if !ok {
+			t.Fatalf("expected data to be object, got %T", result["data"])
+		}
+		if len(data) != 2 {
+			t.Errorf("expected 2 fields, got %d: %v", len(data), data)
+		}
+		if _, ok := data["payee_name"]; ok {
+			t.Error("payee_name should be filtered out")
+		}
+	})
+
+	t.Run("table with fields", func(t *testing.T) {
+		var buf bytes.Buffer
+		f := New(&buf, WithFormat(FormatTable), WithFields([]string{"id"}), WithNoColor(true))
+		tx := testTransaction{ID: "tx1", Payee: "Store", Amount: 50000}
+		f.Output(tx)
+		out := buf.String()
+		if strings.Contains(out, "payee_name") {
+			t.Error("payee_name should be filtered out")
+		}
+		if strings.Contains(out, "amount") {
+			t.Error("amount should be filtered out")
+		}
+	})
+
+	t.Run("csv with fields", func(t *testing.T) {
+		var buf bytes.Buffer
+		f := New(&buf, WithFormat(FormatCSV), WithFields([]string{"id", "amount"}))
+		txs := []testTransaction{{ID: "tx1", Amount: 1000}}
+		f.Output(txs)
+		out := buf.String()
+		lines := strings.Split(strings.TrimSpace(out), "\n")
+		// Header should only have the filtered fields.
+		if strings.Contains(lines[0], "payee_name") {
+			t.Error("expected payee_name to be filtered out")
+		}
+	})
+}
+
+func TestErrorOutput(t *testing.T) {
+	var buf bytes.Buffer
+	f := New(&buf, WithFormat(FormatJSON))
+	err := errors.New("something went wrong")
+	if e := f.Error(err); e != nil {
+		t.Fatal(e)
+	}
+
+	var result map[string]interface{}
+	json.Unmarshal(buf.Bytes(), &result)
+	if result["error"] != "something went wrong" {
+		t.Errorf("expected error message, got %v", result["error"])
+	}
+}
+
+func TestUnsupportedFormat(t *testing.T) {
+	var buf bytes.Buffer
+	f := New(&buf, WithFormat("xml"))
+	err := f.Output("test")
+	if err == nil {
+		t.Error("expected error for unsupported format")
+	}
+}
