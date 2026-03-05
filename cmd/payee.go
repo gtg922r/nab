@@ -118,6 +118,9 @@ func runPayeeUpdate(cmd *cobra.Command, args []string) error {
 	if payee.Name == "" {
 		return fmt.Errorf("payee name is required")
 	}
+	if err := validate.PayeeName(payee.Name); err != nil {
+		return fmt.Errorf("invalid payee name: %w", err)
+	}
 
 	if isDryRun(cmd) {
 		return outputDryRun(cmd, "PATCH", fmt.Sprintf("update payee %s", payeeID), payee)

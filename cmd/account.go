@@ -134,6 +134,19 @@ func runAccountCreate(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("account name is required")
 	}
 
+	validAccountTypes := map[string]bool{
+		"checking": true, "savings": true, "cash": true, "creditCard": true,
+		"lineOfCredit": true, "otherAsset": true, "otherLiability": true,
+		"mortgage": true, "autoLoan": true, "studentLoan": true,
+		"personalLoan": true, "medicalDebt": true, "otherDebt": true,
+	}
+	if acct.Type == "" {
+		return fmt.Errorf("account type is required")
+	}
+	if !validAccountTypes[acct.Type] {
+		return fmt.Errorf("invalid account type %q", acct.Type)
+	}
+
 	if isDryRun(cmd) {
 		return outputDryRun(cmd, "POST", "create account", acct)
 	}

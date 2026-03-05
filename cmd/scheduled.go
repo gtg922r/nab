@@ -49,7 +49,7 @@ var scheduledListCmd = &cobra.Command{
 
 		txns, sk, err := client.GetScheduledTransactions(context.Background(), budgetID, nil)
 		if err != nil {
-			return handleError(err)
+			return err
 		}
 		meta := map[string]interface{}{"server_knowledge": sk}
 		return outputResultWithMeta(cmd, txns, meta)
@@ -76,7 +76,7 @@ var scheduledGetCmd = &cobra.Command{
 
 		txn, err := client.GetScheduledTransaction(context.Background(), budgetID, args[0])
 		if err != nil {
-			return handleError(err)
+			return err
 		}
 		return outputResult(cmd, txn)
 	},
@@ -148,7 +148,7 @@ convenience flags (--account, --date, --amount, --frequency, etc.).`,
 
 		result, err := client.CreateScheduledTransaction(context.Background(), budgetID, txn)
 		if err != nil {
-			return handleError(err)
+			return err
 		}
 		return outputResult(cmd, result)
 	},
@@ -214,7 +214,7 @@ var scheduledUpdateCmd = &cobra.Command{
 
 		result, err := client.UpdateScheduledTransaction(context.Background(), budgetID, args[0], txn)
 		if err != nil {
-			return handleError(err)
+			return err
 		}
 		return outputResult(cmd, result)
 	},
@@ -248,7 +248,7 @@ var scheduledDeleteCmd = &cobra.Command{
 		}
 
 		if err := client.DeleteScheduledTransaction(context.Background(), budgetID, args[0]); err != nil {
-			return handleError(err)
+			return err
 		}
 
 		if !isQuiet(cmd) {

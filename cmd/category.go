@@ -153,6 +153,12 @@ func runCategoryCreate(cmd *cobra.Command, args []string) error {
 		}
 	}
 
+	if cat.CategoryGroupID != nil {
+		if err := validate.UUID(*cat.CategoryGroupID); err != nil {
+			return fmt.Errorf("invalid category_group_id: %w", err)
+		}
+	}
+
 	if isDryRun(cmd) {
 		return outputDryRun(cmd, "POST", "create category", cat)
 	}

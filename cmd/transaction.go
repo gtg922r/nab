@@ -81,25 +81,25 @@ var transactionListCmd = &cobra.Command{
 		case accountID != "":
 			txns, err := client.GetTransactionsByAccount(ctx, budgetID, accountID, filter)
 			if err != nil {
-				return handleError(err)
+				return err
 			}
 			return outputResult(cmd, txns)
 		case categoryID != "":
 			txns, err := client.GetTransactionsByCategory(ctx, budgetID, categoryID, filter)
 			if err != nil {
-				return handleError(err)
+				return err
 			}
 			return outputResult(cmd, txns)
 		case payeeID != "":
 			txns, err := client.GetTransactionsByPayee(ctx, budgetID, payeeID, filter)
 			if err != nil {
-				return handleError(err)
+				return err
 			}
 			return outputResult(cmd, txns)
 		default:
 			txns, sk, err := client.GetTransactions(ctx, budgetID, filter)
 			if err != nil {
-				return handleError(err)
+				return err
 			}
 			meta := map[string]interface{}{"server_knowledge": sk}
 			return outputResultWithMeta(cmd, txns, meta)
@@ -127,7 +127,7 @@ var transactionGetCmd = &cobra.Command{
 
 		txn, err := client.GetTransaction(context.Background(), budgetID, args[0])
 		if err != nil {
-			return handleError(err)
+			return err
 		}
 		return outputResult(cmd, txn)
 	},
@@ -195,7 +195,7 @@ as YNAB milliunits (e.g. "-50000").`,
 
 		result, err := client.CreateTransaction(context.Background(), budgetID, txn)
 		if err != nil {
-			return handleError(err)
+			return err
 		}
 		return outputResult(cmd, result)
 	},
@@ -263,7 +263,7 @@ var transactionUpdateCmd = &cobra.Command{
 
 		result, err := client.UpdateTransaction(context.Background(), budgetID, args[0], txn)
 		if err != nil {
-			return handleError(err)
+			return err
 		}
 		return outputResult(cmd, result)
 	},
@@ -297,7 +297,7 @@ var transactionDeleteCmd = &cobra.Command{
 		}
 
 		if err := client.DeleteTransaction(context.Background(), budgetID, args[0]); err != nil {
-			return handleError(err)
+			return err
 		}
 
 		if !isQuiet(cmd) {
@@ -326,7 +326,7 @@ var transactionImportCmd = &cobra.Command{
 
 		ids, err := client.ImportTransactions(context.Background(), budgetID)
 		if err != nil {
-			return handleError(err)
+			return err
 		}
 
 		result := map[string]interface{}{

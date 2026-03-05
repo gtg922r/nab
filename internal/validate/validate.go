@@ -8,10 +8,7 @@ package validate
 
 import (
 	"fmt"
-	"math"
 	"regexp"
-	"strconv"
-	"strings"
 	"time"
 	"unicode/utf8"
 )
@@ -45,52 +42,6 @@ func Date(s string) error {
 		return fmt.Errorf("invalid date %q: expected YYYY-MM-DD", s)
 	}
 	return nil
-}
-
-// Amount parses a decimal string (e.g. "42.50", "-3.99") or a raw milliunit
-// integer (e.g. "42500") into YNAB milliunits (1/1000 of a currency unit).
-//
-// Decimal inputs are multiplied by 1000 and rounded to the nearest integer.
-// The result must fit in an int64 and stay within a reasonable range to
-// catch hallucinated astronomical values.
-func Amount(s string) (int64, error) {
-	if s == "" {
-		return 0, fmt.Errorf("amount must not be empty")
-	}
-
-	// If the string contains a dot it's a decimal amount.
-	if strings.Contains(s, ".") {
-		f, err := strconv.ParseFloat(s, 64)
-		if err != nil {
-			return 0, fmt.Errorf("invalid amount %q: %w", s, err)
-		}
-		if math.IsNaN(f) || math.IsInf(f, 0) {
-			return 0, fmt.Errorf("invalid amount %q: NaN/Inf not allowed", s)
-		}
-		milli := math.Round(f * 1000)
-		if milli > math.MaxInt64 || milli < math.MinInt64 {
-			return 0, fmt.Errorf("amount %q overflows int64 milliunits", s)
-		}
-		return rangeCheck(int64(milli), s)
-	}
-
-	// Otherwise treat as raw milliunits.
-	v, err := strconv.ParseInt(s, 10, 64)
-	if err != nil {
-		return 0, fmt.Errorf("invalid amount %q: %w", s, err)
-	}
-	return rangeCheck(v, s)
-}
-
-// maxMilliunits is a sanity cap: ~100 billion currency units.
-// Anything larger is almost certainly a hallucinated value.
-const maxMilliunits = 100_000_000_000_000 // 100 trillion milliunits = 100B currency units
-
-func rangeCheck(v int64, raw string) (int64, error) {
-	if v > maxMilliunits || v < -maxMilliunits {
-		return 0, fmt.Errorf("amount %q (%d milliunits) exceeds sanity limit", raw, v)
-	}
-	return v, nil
 }
 
 // ControlChars rejects s if it contains any ASCII control character (bytes

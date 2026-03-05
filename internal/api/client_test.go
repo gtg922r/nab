@@ -8,25 +8,6 @@ import (
 	"testing"
 )
 
-// helper: newTestServer creates an httptest.Server that records the last
-// request and responds with the given status and body.
-func newTestServer(t *testing.T, status int, body interface{}) (*httptest.Server, *http.Request) {
-	t.Helper()
-	var lastReq *http.Request
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		lastReq = r
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(status)
-		if body != nil {
-			_ = json.NewEncoder(w).Encode(body)
-		}
-	}))
-	t.Cleanup(ts.Close)
-	// We can't return a pointer to lastReq directly because it's nil initially;
-	// callers should use the returned *http.Request via a wrapper. Instead we
-	// return a dummy and provide a channel-based helper below.
-	return ts, lastReq
-}
 
 func TestNewClient_Defaults(t *testing.T) {
 	c := NewClient("test-token")

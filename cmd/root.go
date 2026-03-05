@@ -105,6 +105,10 @@ func initConfig() {
 	_ = viper.BindEnv("budget", "NAB_BUDGET")
 	_ = viper.BindEnv("output", "NAB_OUTPUT")
 
-	// Read config file if present; ignore "not found" errors.
-	_ = viper.ReadInConfig()
+	// Read config file if present; ignore "not found" errors but warn on parse errors.
+	if err := viper.ReadInConfig(); err != nil {
+		if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
+			fmt.Fprintf(os.Stderr, "Warning: failed to parse config file: %v\n", err)
+		}
+	}
 }

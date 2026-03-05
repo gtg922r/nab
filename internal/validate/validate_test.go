@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 // ---------------------------------------------------------------------------
@@ -79,83 +78,6 @@ func TestDate_Invalid(t *testing.T) {
 			assert.Error(t, Date(tc.input))
 		})
 	}
-}
-
-// ---------------------------------------------------------------------------
-// Amount
-// ---------------------------------------------------------------------------
-
-func TestAmount_Decimal(t *testing.T) {
-	cases := []struct {
-		input string
-		want  int64
-	}{
-		{"42.50", 42500},
-		{"-3.99", -3990},
-		{"0.00", 0},
-		{"0.001", 1},     // sub-milliunit rounds
-		{"0.0005", 1},    // rounds up
-		{"0.0004", 0},    // rounds down
-		{"100.123", 100123},
-		{"-100.999", -100999},
-		{"1.0", 1000},
-	}
-	for _, tc := range cases {
-		t.Run(tc.input, func(t *testing.T) {
-			got, err := Amount(tc.input)
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
-		})
-	}
-}
-
-func TestAmount_Milliunits(t *testing.T) {
-	cases := []struct {
-		input string
-		want  int64
-	}{
-		{"42500", 42500},
-		{"-3990", -3990},
-		{"0", 0},
-		{"-1", -1},
-	}
-	for _, tc := range cases {
-		t.Run(tc.input, func(t *testing.T) {
-			got, err := Amount(tc.input)
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
-		})
-	}
-}
-
-func TestAmount_Invalid(t *testing.T) {
-	cases := []struct {
-		name  string
-		input string
-	}{
-		{"empty", ""},
-		{"letters", "abc"},
-		{"hallucinated - currency symbol", "$42.50"},
-		{"hallucinated - commas", "1,234.56"},
-		{"hallucinated - multiple dots", "1.234.56"},
-		{"hallucinated - spaces", "42 50"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			_, err := Amount(tc.input)
-			assert.Error(t, err)
-		})
-	}
-}
-
-func TestAmount_SanityLimit(t *testing.T) {
-	// Just within range.
-	_, err := Amount("99999999999.999")
-	assert.NoError(t, err)
-
-	// Beyond range.
-	_, err = Amount("999999999999999")
-	assert.Error(t, err, "should reject astronomical milliunit value")
 }
 
 // ---------------------------------------------------------------------------
@@ -321,10 +243,4 @@ func TestHallucination_DateLooksAlmostRight(t *testing.T) {
 	}
 }
 
-func TestHallucination_AmountWithCurrencySymbol(t *testing.T) {
-	symbols := []string{"$100.00", "€50.00", "£25.00", "¥1000", "-$42.50"}
-	for _, s := range symbols {
-		_, err := Amount(s)
-		assert.Error(t, err, "should reject %q", s)
-	}
-}
+

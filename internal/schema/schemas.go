@@ -369,7 +369,7 @@ func registerScheduledTransactionSchema() {
 			{Name: "id", Type: "string", Description: "UUID of the scheduled transaction", ReadOnly: true},
 			{Name: "date_first", Type: "string", Description: "First occurrence date (ISO date)"},
 			{Name: "date_next", Type: "string", Description: "Next occurrence date (ISO date)", ReadOnly: true},
-			{Name: "frequency", Type: "string", Description: "Recurrence frequency: never, daily, weekly, everyOtherWeek, twiceAMonth, monthly, everyOtherMonth, twiceAYear, yearly, everyOtherYear"},
+			{Name: "frequency", Type: "string", Description: "Recurrence frequency: never, daily, weekly, everyOtherWeek, twiceAMonth, every4Weeks, monthly, everyOtherMonth, every3Months, every4Months, twiceAYear, yearly, everyOtherYear"},
 			{Name: "amount", Type: "int64", Description: "Transaction amount in milliunits"},
 			{Name: "memo", Type: "string", Description: "Transaction memo", Nullable: true},
 			{Name: "flag_color", Type: "string", Description: "Flag color", Nullable: true},
@@ -426,8 +426,8 @@ func registerScheduledTransactionSchema() {
 			},
 		},
 		Examples: []Example{
-			{Description: "List all scheduled transactions", Command: "nab scheduled-transaction list"},
-			{Description: "Get a scheduled transaction", Command: "nab scheduled-transaction get <id>"},
+			{Description: "List all scheduled transactions", Command: "nab scheduled list"},
+			{Description: "Get a scheduled transaction", Command: "nab scheduled get <id>"},
 		},
 	}
 }

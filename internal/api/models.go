@@ -554,16 +554,4 @@ type MonthDetail struct {
 	Categories   []Category `json:"categories"`
 }
 
-// ---------------------------------------------------------------------------
-// Generic data wrappers used for JSON unmarshalling of API responses.
-// These are used internally by the client methods.
-// ---------------------------------------------------------------------------
 
-type dataWrapper[T any] struct {
-	Data T `json:"data"`
-}
-
-type serverKnowledgeData[T any] struct {
-	ServerKnowledge int64 `json:"server_knowledge"`
-	Inner           T     // not used directly; see specific response types
-}
