@@ -7,9 +7,7 @@ description: >
   balances, or interact with YNAB data in any way — even if they say "budget"
   or "finances" without mentioning YNAB or nab directly.
 compatibility: Requires the nab CLI binary and a YNAB API access token.
-metadata:
-  author: gtg922r
-  version: "0.1.0"
+metadata: { "author": "gtg922r", "version": "0.1.0", "openclaw": { "requires": { "bins": ["nab"], "env": ["YNAB_ACCESS_TOKEN"] }, "primaryEnv": "YNAB_ACCESS_TOKEN", "homepage": "https://github.com/gtg922r/nab" } }
 ---
 
 # nab — YNAB CLI for Agents
