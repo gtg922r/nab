@@ -310,35 +310,22 @@ nab transaction list --fields id,date,amount,payee_name
 
 ### Agent Skills
 
-nab ships with [SKILL.md](https://github.com/openclaw/skill-spec) files in the `skills/` directory:
+nab ships with an [Agent Skill](https://agentskills.io) in `skills/nab/`, installable via Vercel's [skills CLI](https://skills.sh):
 
-| Skill | Description |
-|-------|-------------|
-| `nab-budgets` | Budget listing and details |
-| `nab-accounts` | Account management |
-| `nab-categories` | Category and budget assignment |
-| `nab-transactions` | Full transaction CRUD |
-| `nab-workflow-spending-review` | Spending analysis workflow |
-| `nab-workflow-budget-setup` | Monthly budget setup workflow |
+```bash
+npx skills add gtg922r/nab
+```
 
-The root `skills/AGENTS.md` provides the agent context — rules, conventions, and quick reference.
+The skill uses progressive disclosure — core instructions load on activation, with detailed command references, workflow guides, and schema definitions available on demand in `references/`.
 
 ### Using with Agent Frameworks
 
-**Claude Code / Shelley:**
+**Claude Code / Cursor / any skills-compatible agent:**
 ```bash
-# Skills are auto-discovered from the skills/ directory
-# Or reference them in your AGENTS.md:
-# "For YNAB operations, read skills/AGENTS.md in the nab project"
+npx skills add gtg922r/nab
 ```
 
-**Gemini CLI:**
-```bash
-# Install skills
-gemini skills install ./skills/nab-transactions.md
-```
-
-**Any agent** — just include the skills/ directory contents in your agent's context.
+**Manual:** Copy `skills/nab/` into your agent's skills directory.
 
 ### Example Agent Workflow
 
