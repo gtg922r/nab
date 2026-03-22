@@ -51,14 +51,12 @@ nab/
 │       ├── registry.go         # Schema types and registry
 │       ├── schemas.go          # All resource schema definitions
 │       └── schema_test.go
-├── skills/                     # Agent skill files (OpenClaw format)
-│   ├── AGENTS.md               # Root agent context for using nab
-│   ├── nab-budgets.md
-│   ├── nab-accounts.md
-│   ├── nab-categories.md
-│   ├── nab-transactions.md
-│   ├── nab-workflow-spending-review.md
-│   └── nab-workflow-budget-setup.md
+├── skills/nab/                 # Agent Skill (agentskills.io format)
+│   ├── SKILL.md                # Skill metadata + core instructions
+│   └── references/             # Detailed reference docs (loaded on demand)
+│       ├── commands.md         # Full command reference by resource
+│       ├── workflows.md        # Spending review & budget setup procedures
+│       └── schemas.md          # Field schemas, types, error codes
 ├── go.mod
 ├── go.sum
 ├── AGENTS.md                   # This file (developer guide)
